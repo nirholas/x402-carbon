@@ -309,7 +309,7 @@ The lowest-carbon window to run a deferrable job in the next 48 hours
 | 400 | `invalid_duration` | `durationMinutes` outside 30…1440. |
 | 400 | `window_too_short` | The `notBefore`…`notAfter` span is shorter than `durationMinutes`. |
 | 400 | `no_window_available` | No window of that length fits inside the 48-hour forecast horizon. |
-| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Nothing settled. |
+| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Charged: payment settles before this check runs. |
 | 402 | — | Payment required or rejected. Body carries `accepts` (both rails) and an `error` reason. |
 | 500 | `no_payment_rail_configured` | Server has neither a valid EVM nor Solana payTo. |
 

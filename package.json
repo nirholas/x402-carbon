@@ -1,7 +1,7 @@
 {
   "name": "x402-carbon",
   "version": "0.1.0",
-  "description": "Grid carbon intensity now and best-window scheduling — keyless live data for green agents",
+  "description": "x402-carbon is a TypeScript Express service that reports live Great Britain grid carbon intensity and finds the lowest-carbon window to run a deferrable job, charging $0.001 or $0.002 in USDC per call over x402 on Base or Solana.",
   "license": "Apache-2.0",
   "author": "nirholas <nichxbt@gmail.com>",
   "type": "module",
@@ -17,20 +17,21 @@
   },
   "keywords": [
     "x402",
-    "micropayments",
+    "http-402",
     "usdc",
-    "solana",
     "base",
+    "solana",
     "ai-agents",
     "agentic-commerce",
-    "http-402",
-    "carbon",
+    "micropayments",
     "carbon-intensity",
+    "carbon-aware",
     "grid",
-    "sustainability",
     "scheduling",
     "green-compute",
-    "open-meteo"
+    "open-meteo",
+    "express",
+    "typescript"
   ],
   "scripts": {
     "dev": "tsx src/server.ts",

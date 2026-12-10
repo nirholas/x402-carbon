@@ -142,9 +142,9 @@ curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4025/now?postcode=SW1
 
 | HTTP | `error` | When |
 |------|---------|------|
-| 400 | `invalid_postcode` | Not a UK outward code. Nothing settled. |
-| 400 | `unknown_postcode` | No GB grid region matches it. Nothing settled. |
-| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Nothing settled. |
+| 400 | `invalid_postcode` | Not a UK outward code. Charged: payment settles before this check runs. |
+| 400 | `unknown_postcode` | No GB grid region matches it. Charged: payment settles before this check runs. |
+| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Charged: payment settles before this check runs. |
 | 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
@@ -298,11 +298,11 @@ curl -s -H "X-PAYMENT: <base64 payload>" -X POST "http://localhost:4025/best-win
 
 | HTTP | `error` | When |
 |------|---------|------|
-| 400 | `invalid_duration` | `durationMinutes` outside 30…1440. Nothing settled. |
-| 400 | `window_too_short` | The notBefore…notAfter span cannot hold the job. Nothing settled. |
-| 400 | `no_window_available` | No window of that length fits in the 48-hour horizon. Nothing settled. |
-| 400 | `unknown_postcode` | No GB grid region matches that outward code. Nothing settled. |
-| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Nothing settled. |
+| 400 | `invalid_duration` | `durationMinutes` outside 30…1440. Charged: payment settles before this check runs. |
+| 400 | `window_too_short` | The notBefore…notAfter span cannot hold the job. Charged: payment settles before this check runs. |
+| 400 | `no_window_available` | No window of that length fits in the 48-hour horizon. Charged: payment settles before this check runs. |
+| 400 | `unknown_postcode` | No GB grid region matches that outward code. Charged: payment settles before this check runs. |
+| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Charged: payment settles before this check runs. |
 | 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 

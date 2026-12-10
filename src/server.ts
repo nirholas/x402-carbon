@@ -131,7 +131,10 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok", uptime: process.uptime() });
 });
 
-/** Map a service error onto an honest HTTP status. Nothing settles on 4xx/5xx. */
+/**
+ * Map a service error onto an honest HTTP status. The paywall has already
+ * settled the payment by the time a handler runs, so these errors are charged.
+ */
 function sendError(res: express.Response, err: unknown): void {
   if (err instanceof BadRequestError) {
     res.status(400).json({ error: err.code, message: err.message });
