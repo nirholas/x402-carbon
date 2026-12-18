@@ -32,14 +32,14 @@ PRIVATE_KEY=0x... npm run client
 
 ## Payment requirements
 
-`GET /now` costs `$0.001` (1000 atomic USDC) and `POST /best-window` costs `$0.002` (2000). An unpaid request gets `402` with `x402Version: 1`, scheme `exact`, `maxTimeoutSeconds: 120` and one `accepts` entry per rail. Read from `src/payments.ts`:
+`GET /now` costs `$0.001` (1000 atomic USDC) and `POST /best-window` costs `$0.002` (2000). An unpaid request gets `402` with `x402Version: 2`, scheme `exact`, `maxTimeoutSeconds: 120` and one `accepts` entry per rail. Read from `src/payments.ts`:
 
 | Rail | Network (default) | Facilitator | Override |
 |---|---|---|---|
-| EVM | `base-sepolia` (testnet) | `https://x402.org/facilitator` | `NETWORK=base`, `FACILITATOR_URL` |
-| Solana | `solana` (**mainnet**) | the same `FACILITATOR_URL` | `SOLANA_NETWORK=devnet` |
+| EVM | `eip155:84532` (Base Sepolia) | `https://x402.org/facilitator` on testnets, `https://facilitator.payai.network` on mainnet | `NETWORK=base` (or `eip155:8453`), `FACILITATOR_URL` |
+| Solana | follows `NETWORK`: `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` (Devnet) with Base Sepolia, `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (mainnet) with Base | the same `FACILITATOR_URL` | `SOLANA_NETWORK=devnet` or `mainnet-beta` (or a CAIP-2 id) |
 
-The two rails do not default alike. Base starts on testnet, but Solana starts on mainnet, and only the exact value `devnet` switches it to `solana-devnet`. A fresh install therefore accepts real Solana USDC. `payTo` defaults to the x402 Suite's public addresses (`PAY_TO_ADDRESS`, `SOLANA_PAY_TO_ADDRESS`), and the server prints a note while they are in use. On Solana the fee payer is a fixed sponsor account (`SOLANA_FEE_PAYER` overrides it), so a payer needs USDC but no SOL. Payment settles before the route handler runs.
+Both rails default to testnets, so a fresh install takes test USDC only; `NETWORK=base` moves both to mainnet. Networks are sent as CAIP-2 ids. One facilitator settles both rails; at startup the server reads its `/supported` list and leaves out any rail it cannot settle. `payTo` defaults to the x402 Suite's public addresses (`PAY_TO_ADDRESS`, `SOLANA_PAY_TO_ADDRESS`), and the server prints a note while they are in use. On Solana the fee payer comes from the facilitator's `/supported` list, so a payer needs USDC but no SOL. The challenge is in the `PAYMENT-REQUIRED` header (base64) and the JSON body; the payment goes in `PAYMENT-SIGNATURE`. The server verifies it, runs the route handler, and settles only if the handler answered below 400; the receipt comes back in `PAYMENT-RESPONSE`.
 
 ## API
 
@@ -59,10 +59,9 @@ The two rails do not default alike. Base starts on testnet, but Solana starts on
 |---|---|---|
 | `PORT` | `4025` | Listen port |
 | `PAY_TO_ADDRESS`, `SOLANA_PAY_TO_ADDRESS` | Suite public addresses | Where fees are paid |
-| `NETWORK` | `base-sepolia` | EVM network (`base` for mainnet) |
-| `SOLANA_NETWORK` | `mainnet-beta` | Anything but `devnet` means Solana mainnet |
-| `FACILITATOR_URL` | `https://x402.org/facilitator` | Verifies and settles both rails |
-| `SOLANA_FEE_PAYER` | built-in sponsor account | Fee payer on the Solana rail |
+| `NETWORK` | `base-sepolia` | EVM network (`base` for mainnet, or a CAIP-2 id) |
+| `SOLANA_NETWORK` | follows `NETWORK` (Devnet with `base-sepolia`, mainnet with `base`) | `devnet`, `mainnet-beta` or a CAIP-2 id |
+| `FACILITATOR_URL` | `https://x402.org/facilitator` on testnets, `https://facilitator.payai.network` on mainnet | Verifies and settles both rails |
 | `PUBLIC_BASE_URL` | request host | Base of the `resource` URL in the 402 |
 
 ## FAQ
@@ -85,11 +84,11 @@ It takes the half-hourly forecast, slides a window of `ceil(durationMinutes / 30
 
 ### Which networks do I pay on, and which are real money?
 
-USDC on Base (`base-sepolia` by default, `base` with `NETWORK=base`) or Solana (`solana` mainnet by default, `solana-devnet` with `SOLANA_NETWORK=devnet`). The client picks the rail from the `accepts` array. For a safe first run set `SOLANA_NETWORK=devnet` and pay on Base Sepolia.
+USDC on Base (Base Sepolia, `eip155:84532`, by default; Base mainnet with `NETWORK=base`) or Solana (Devnet by default; mainnet with `NETWORK=base`, or set `SOLANA_NETWORK`). Both rails default to testnets, so nothing is real money until you set `NETWORK=base`. The client picks the rail from the `accepts` array. Any x402 v2 client works, such as `@x402/fetch`; v1 clients (`x402-fetch` 1.x) are refused with a 402 that asks for `PAYMENT-SIGNATURE`.
 
 ### Am I charged when a request is rejected?
 
-Yes. The `402` challenge comes before any validation, and the payment settles before the handler runs, so a bad postcode (`400 invalid_postcode`, `400 unknown_postcode`), a bad `durationMinutes`, a span too short for the job (`window_too_short`, `no_window_available`) or an upstream failure (`502 upstream_error`) is charged. The comment above `sendError` in `src/server.ts` says "nothing settles on 4xx/5xx", which is not what the middleware does. Validate postcodes and durations on your side first.
+No. The server verifies the payment, runs the handler, and settles only if the answer is below 400. A bad postcode (`400 invalid_postcode`, `400 unknown_postcode`), a bad `durationMinutes`, a span too short for the job (`window_too_short`, `no_window_available`) or an upstream failure (`502 upstream_error`) is not charged. If settlement itself fails you get a `402` instead of the answer.
 
 ### Does it have a test suite?
 

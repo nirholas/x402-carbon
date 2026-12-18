@@ -2,7 +2,7 @@
 
 > x402-carbon is a TypeScript Express service that reports live Great Britain grid carbon intensity and finds the lowest-carbon window to run a deferrable job, charging $0.001 or $0.002 in USDC per call over x402 on Base or Solana.
 
-Live, keyless upstreams (UK Carbon Intensity API and Open-Meteo), no fixtures. Great Britain only. Base defaults to base-sepolia but Solana defaults to mainnet. Rejected requests are charged because payment settles before validation. Apache-2.0.
+Live, keyless upstreams (UK Carbon Intensity API and Open-Meteo), no fixtures. Great Britain only. Speaks x402 v2. Both rails default to testnets (Base Sepolia, Solana Devnet). Rejected requests are not charged: payment settles only after a successful answer. Apache-2.0.
 
 ## Docs
 

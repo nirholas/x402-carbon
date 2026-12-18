@@ -1,6 +1,6 @@
 {
   "name": "x402-carbon",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "x402-carbon is a TypeScript Express service that reports live Great Britain grid carbon intensity and finds the lowest-carbon window to run a deferrable job, charging $0.001 or $0.002 in USDC per call over x402 on Base or Solana.",
   "license": "Apache-2.0",
   "author": "nirholas <nichxbt@gmail.com>",
@@ -41,10 +41,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/extensions": "^2.34.0",
+    "@x402/svm": "^2.34.0",
     "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "x402": "^1.2.0",
-    "x402-express": "^1.2.0"
+    "express": "^5.3.0"
   },
   "optionalDependencies": {
     "@three-ws/x402-payment-modal": "^1.2.1"
@@ -52,10 +54,10 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@x402/fetch": "^2.34.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "viem": "^2.58.10",
-    "x402-fetch": "^1.2.0"
+    "viem": "^2.58.10"
   },
   "engines": {
     "node": "^22.20.0 || >=24.5.0"

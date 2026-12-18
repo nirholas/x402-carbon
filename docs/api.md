@@ -7,17 +7,19 @@ All paid routes return the purchased artifact in the **200 response body**.
 
 ## Payment
 
-Every paid route answers an unpaid request with **402** and an `accepts` array
-holding both rails:
+Every paid route answers an unpaid request with **402** and the x402 v2
+`PaymentRequired` object (base64 in the `PAYMENT-REQUIRED` header, and as the
+JSON body). Its `accepts` array holds both rails:
 
 | Rail | Network | Asset | payTo |
 |------|---------|-------|-------|
-| EVM | `base-sepolia` (`base` on mainnet) | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` |
-| Solana | `solana` (`solana-devnet` on devnet) | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` |
+| EVM | `eip155:84532` Base Sepolia (`eip155:8453` Base on mainnet) | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` |
+| Solana | `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` Devnet (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` on mainnet) | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` |
 
-Prices are quoted in USDC base units (6 decimals) as `maxAmountRequired`.
-On success the response carries `X-PAYMENT-RESPONSE`: base64 JSON with
-`{ success, rail, network, transaction, payer, amount, asset }`.
+Prices are quoted in USDC atomic units (6 decimals) as `amount`. Pay by
+retrying with the base64 `PaymentPayload` in `PAYMENT-SIGNATURE`. The payment is
+settled only when the route succeeds; the response then carries
+`PAYMENT-RESPONSE`: base64 JSON with `{ success, transaction, network, payer }`.
 
 ---
 
@@ -34,7 +36,7 @@ On success the response carries `X-PAYMENT-RESPONSE`: base64 JSON with
 ### Example request
 
 ```bash
-curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4025/now?postcode=SW1A"
+curl -s -H "PAYMENT-SIGNATURE: <base64 payload>" "http://localhost:4025/now?postcode=SW1A"
 ```
 
 ### Response `200 application/json`
@@ -142,10 +144,10 @@ curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4025/now?postcode=SW1
 
 | HTTP | `error` | When |
 |------|---------|------|
-| 400 | `invalid_postcode` | Not a UK outward code. Charged: payment settles before this check runs. |
-| 400 | `unknown_postcode` | No GB grid region matches it. Charged: payment settles before this check runs. |
-| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Charged: payment settles before this check runs. |
-| 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
+| 400 | `invalid_postcode` | Not a UK outward code. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 400 | `unknown_postcode` | No GB grid region matches it. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 402 | — | No or invalid `PAYMENT-SIGNATURE`. Body carries `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
 ---
@@ -175,7 +177,7 @@ curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4025/now?postcode=SW1
 ### Example request
 
 ```bash
-curl -s -H "X-PAYMENT: <base64 payload>" -X POST "http://localhost:4025/best-window" \
+curl -s -H "PAYMENT-SIGNATURE: <base64 payload>" -X POST "http://localhost:4025/best-window" \
   -H 'content-type: application/json' \
   -d '{"durationMinutes":120,"postcode":"SW1A"}'
 ```
@@ -298,12 +300,12 @@ curl -s -H "X-PAYMENT: <base64 payload>" -X POST "http://localhost:4025/best-win
 
 | HTTP | `error` | When |
 |------|---------|------|
-| 400 | `invalid_duration` | `durationMinutes` outside 30…1440. Charged: payment settles before this check runs. |
-| 400 | `window_too_short` | The notBefore…notAfter span cannot hold the job. Charged: payment settles before this check runs. |
-| 400 | `no_window_available` | No window of that length fits in the 48-hour horizon. Charged: payment settles before this check runs. |
-| 400 | `unknown_postcode` | No GB grid region matches that outward code. Charged: payment settles before this check runs. |
-| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Charged: payment settles before this check runs. |
-| 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
+| 400 | `invalid_duration` | `durationMinutes` outside 30…1440. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 400 | `window_too_short` | The notBefore…notAfter span cannot hold the job. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 400 | `no_window_available` | No window of that length fits in the 48-hour horizon. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 400 | `unknown_postcode` | No GB grid region matches that outward code. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 502 | `upstream_error` | The UK Carbon Intensity API failed or timed out. Not charged: the payment settles only on a 2xx or 3xx answer. |
+| 402 | — | No or invalid `PAYMENT-SIGNATURE`. Body carries `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
 

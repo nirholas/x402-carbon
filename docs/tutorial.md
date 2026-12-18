@@ -21,7 +21,7 @@ cp .env.example .env
 Nothing is required. Out of the box the server:
 
 - listens on port `4025`,
-- accepts USDC on **Base Sepolia** and on **Solana**, paying out to the suite's
+- accepts USDC on **Base Sepolia** and on **Solana Devnet** (test USDC only), paying out to the suite's
   public receive addresses,
 - queries the UK Carbon Intensity API and Open-Meteo live — no keys needed, nothing to configure.
 
@@ -48,10 +48,10 @@ npm run dev
 ```
 
 ```
-x402-carbon v0.1.0 listening on :4025
+x402-carbon v0.2.0 listening on :4025
   payment rails:
-    EVM     base-sepolia  USDC → 0x40252CFDF8B20Ed757D61ff157719F33Ec332402
-    Solana  solana         USDC → WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW
+    EVM     eip155:84532                             USDC → 0x40252CFDF8B20Ed757D61ff157719F33Ec332402
+    Solana  solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1  USDC → WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW
   facilitator: https://x402.org/facilitator
   paid routes:
     GET /now                     $0.001
@@ -72,23 +72,28 @@ curl -s http://localhost:4025/health
 curl -s "http://localhost:4025/now?postcode=SW1A" | jq
 ```
 
-You get HTTP **402** and a challenge listing **both** rails:
+You get HTTP **402** and an x402 v2 challenge listing **both** rails. The same
+object is in the `PAYMENT-REQUIRED` header, base64-encoded, which is what x402
+clients read:
 
 ```json
 {
-  "x402Version": 1,
-  "error": "X-PAYMENT header is required",
+  "x402Version": 2,
+  "error": "PAYMENT-SIGNATURE header is required",
+  "resource": { "url": "http://localhost:4025/now", "mimeType": "application/json", … },
   "accepts": [
-    { "scheme": "exact", "network": "base-sepolia", "maxAmountRequired": "1000",
+    { "scheme": "exact", "network": "eip155:84532", "amount": "1000",
       "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402", "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e" },
-    { "scheme": "exact", "network": "solana", "maxAmountRequired": "1000",
-      "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW", "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" }
-  ]
+    { "scheme": "exact", "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "amount": "1000",
+      "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW", "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU" }
+  ],
+  "extensions": { "bazaar": { … } }
 }
 ```
 
 That is the whole price negotiation: no key, no signup, no account. The price
-is `1000` USDC base units (6 decimals) = **$0.001**.
+is `1000` USDC atomic units (6 decimals) = **$0.001**. The networks are CAIP-2
+ids: Base Sepolia and Solana Devnet.
 
 ## 5. Pay for real
 
@@ -102,12 +107,13 @@ PRIVATE_KEY=0xYourTestKey npm run client
 [`examples/agent-client.ts`](../examples/agent-client.ts) does the full flow:
 
 1. Calls the route unpaid and prints both rails from the 402.
-2. Signs an EIP-3009 USDC authorization for exactly $0.001.
-3. Retries with the `X-PAYMENT` header.
-4. Prints the artifact and decodes the `X-PAYMENT-RESPONSE` receipt.
+2. Signs an EIP-3009 USDC authorization for exactly $0.001 (`@x402/fetch`).
+3. Retries with the `PAYMENT-SIGNATURE` header.
+4. Prints the artifact and decodes the `PAYMENT-RESPONSE` receipt. The server
+   settles the payment only after the route answered 200; a 4xx/5xx is not charged.
 
 Prefer Solana? The bottom of that file shows the equivalent flow — the server
-needs no changes, since the same 402 already advertises the `solana` rail.
+needs no changes, since the same 402 already advertises the Solana rail.
 
 ## 6. Read the artifact
 
@@ -229,17 +235,18 @@ Full field-by-field reference: [api.md](api.md).
 ## 7. Going to mainnet
 
 ```bash
-# EVM: Base mainnet
+# EVM: Base mainnet (eip155:8453). Solana follows it to mainnet unless
+# SOLANA_NETWORK says otherwise.
 NETWORK=base
 PAY_TO_ADDRESS=0xYourRealAddress
 
-# Solana: mainnet (this is already the default)
-SOLANA_NETWORK=mainnet-beta
 SOLANA_PAY_TO_ADDRESS=YourRealSolanaAddress
 SOLANA_RPC_URL=https://your-dedicated-rpc.example.com
 
-# A facilitator that settles on the networks you accept
-FACILITATOR_URL=https://x402.org/facilitator
+# Facilitator. With mainnet rails it defaults to https://facilitator.payai.network,
+# which settles Base and Solana mainnet (x402.org settles testnets only). Set it
+# only to use another facilitator; rails it cannot settle are dropped at startup.
+# FACILITATOR_URL=https://facilitator.payai.network
 ```
 
 Then run `npm run build && npm start`. Nothing else changes: the same routes,
